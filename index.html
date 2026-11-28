@@ -323,8 +323,8 @@ function inSearch(f){
   const h = haystack(f);
   return _qWords.every(w => /^\d{4}$/.test(w) ? f.year === w : h.includes(w));
 }
-function visible(){
-  return data.films.filter(f => whereOf(f).length && yearIn(f.year) && (!state.tspdtOnly || rank(f)) && !(state.hideWatched && watched.has(f.id)) && (!state.watchlistOnly || watchlist.has(f.id)) && inSearch(f));
+function visible(films = data.films){
+  return films.filter(f => whereOf(f).length && yearIn(f.year) && (!state.tspdtOnly || rank(f)) && !(state.hideWatched && watched.has(f.id)) && (!state.watchlistOnly || watchlist.has(f.id)) && inSearch(f));
 }
 
 // A film as a poster card or a list line, with the platforms where it streams.
@@ -372,24 +372,43 @@ function listLine(f, ig){
     <div class="by">${metaLine(f)}</div></div>
     <div class="where">${stickers(f)}</div></div>`;
 }
-function weekAgo(){ const d = new Date(Date.now() - 7*864e5); return d.toISOString().slice(0,10); }
-const isNew = f => f.added && f.added >= weekAgo();
+const WEEK_AGO = new Date(Date.now() - 7*864e5).toISOString().slice(0,10);
+const isNew = f => f.added && f.added >= WEEK_AGO;
 
 // --- Views. Each returns the films to show, each with the index group it opens (if any);
 // their HTML is built a chunk at a time, as they're drawn. ---
 let _movieIndex = [];
-function filmsView(){
-  const yr = f => parseInt(f.year, 10);
-  const byTitle = (a, b) => foldTitle(a.title).localeCompare(foldTitle(b.title)) || a.title.localeCompare(b.title);
-  const list = visible();
-  if(state.sort === "top") list.sort((a, b) => score(b) - score(a) || byTitle(a, b));
-  else if(state.sort === "title") list.sort(byTitle);
-  else if(state.sort === "tspdt") list.sort((a, b) => ((rank(a) ?? 1e9) - (rank(b) ?? 1e9)) || byTitle(a, b));
+// Sorting all the films is most of the work of a redraw (filtering them is quick), and no filter changes the
+// order, so each order is worked out once, over the whole catalog, then filtered on every redraw. The keys
+// (folded title, score, year) are worked out once per film too, rather than at every comparison.
+const _sorted = new Map();
+const _keys = new WeakMap();
+const collate = new Intl.Collator(undefined).compare;
+function keysOf(f){
+  let k = _keys.get(f);
+  if(!k){ k = {t:foldTitle(f.title), s:score(f), y:parseInt(f.year, 10)}; _keys.set(f, k); }
+  return k;
+}
+function sortedFilms(sort){
+  let list = _sorted.get(sort);
+  if(list) return list;
+  const K = keysOf;
+  const byTitle = (a, b) => collate(K(a).t, K(b).t) || collate(a.title, b.title);
+  list = data.films.slice();
+  if(sort === "top") list.sort((a, b) => K(b).s - K(a).s || byTitle(a, b));
+  else if(sort === "title") list.sort(byTitle);
+  else if(sort === "tspdt") list.sort((a, b) => ((rank(a) ?? 1e9) - (rank(b) ?? 1e9)) || byTitle(a, b));
   // Newly added: the latest arrivals on the site first, then everything else as Top rated.
-  else if(state.sort === "added") list.sort((a, b) => (b.added || "").localeCompare(a.added || "") || score(b) - score(a) || byTitle(a, b));
-  else { const dir = state.sort === "new" ? -1 : 1; list.sort((a, b) => (isNaN(yr(a)) - isNaN(yr(b))) || dir * (yr(a) - yr(b)) || byTitle(a, b)); }
+  else if(sort === "added") list.sort((a, b) => (b.added || "").localeCompare(a.added || "") || K(b).s - K(a).s || byTitle(a, b));
+  else { const dir = sort === "new" ? -1 : 1; list.sort((a, b) => (isNaN(K(a).y) - isNaN(K(b).y)) || dir * (K(a).y - K(b).y) || byTitle(a, b)); }
+  _sorted.set(sort, list);
+  return list;
+}
+function filmsView(){
+  const yr = f => keysOf(f).y;
+  const list = visible(sortedFilms(state.sort));
   const groupOf = f => {
-    if(state.sort === "title"){ const ch = foldTitle(f.title).charAt(0).toUpperCase(); return /[A-Z]/.test(ch) ? ch : "#"; }
+    if(state.sort === "title"){ const ch = keysOf(f).t.charAt(0).toUpperCase(); return /[A-Z]/.test(ch) ? ch : "#"; }
     if(state.sort === "tspdt") return rank(f) ? String(Math.floor(rank(f) / 100) * 100 || 1) : "?";
     if(state.sort === "top" || state.sort === "added") return "";
     return isNaN(yr(f)) ? "?" : String(Math.floor(yr(f) / 10) * 10);
@@ -691,6 +710,11 @@ async function load(){
   } catch(e) { viewEl.innerHTML = `<div class="note">Could not load data.json.</div>`; return; }
   resetFilters();
   renderAll();
+  // The other orders, worked out while the page sits idle, so the first pick of each is quick too.
+  const idle = window.requestIdleCallback || (fn => setTimeout(fn, 200));
+  const warm = SORT_OPTS.map(([v]) => v);
+  const next = () => { const s = warm.shift(); if(s === undefined) return; sortedFilms(s); idle(next); };
+  idle(next);
 }
 load();
 </script>
