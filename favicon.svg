@@ -1,13 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="12.5 9 46 46">
-  <!-- Play button filled with the site's four 70s stripes, without a frame. -->
-  <defs>
-    <clipPath id="tri"><path d="M21 13 Q18 11.5 18 15 V49 Q18 52.5 21 51 L50 34.6 Q53 32 50 29.4 Z"/></clipPath>
-  </defs>
-  <g clip-path="url(#tri)">
-    <rect x="10" y="10" width="46" height="11" fill="#3b1f12"/>
-    <rect x="10" y="21" width="46" height="11" fill="#e5532d"/>
-    <rect x="10" y="32" width="46" height="11" fill="#f2a93b"/>
-    <rect x="10" y="43" width="46" height="11" fill="#1f8a84"/>
-  </g>
-  <path d="M21 13 Q18 11.5 18 15 V49 Q18 52.5 21 51 L50 34.6 Q53 32 50 29.4 Z" fill="none" stroke="#3b1f12" stroke-width="3" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- "C." as in "Cambokino.": a black C and the tomato full stop on a white square. -->
+  <rect width="64" height="64" rx="14" fill="#FFFFFF"/>
+  <path d="M38.9 22.1A14 14 0 1 0 38.9 41.9" fill="none" stroke="#111111" stroke-width="9"/>
+  <circle cx="49.5" cy="46" r="5.2" fill="#E8411A"/>
 </svg>

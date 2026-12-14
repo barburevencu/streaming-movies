@@ -9,19 +9,19 @@
 <meta property="og:description" content="Every movie streaming at Cambokino, refreshed weekly">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://barburevencu.github.io/streaming-movies/">
-<meta property="og:image" content="https://barburevencu.github.io/streaming-movies/og.png?v=2">
+<meta property="og:image" content="https://barburevencu.github.io/streaming-movies/og.png?v=3">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Cambokino Movies">
 <meta name="twitter:description" content="Every movie streaming at Cambokino, refreshed weekly">
-<meta name="twitter:image" content="https://barburevencu.github.io/streaming-movies/og.png?v=2">
-<link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=3">
-<link rel="icon" type="image/svg+xml" href="favicon.svg?v=3">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="twitter:image" content="https://barburevencu.github.io/streaming-movies/og.png?v=3">
+<link rel="icon" type="image/png" sizes="256x256" href="favicon.png?v=5">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@900&family=Syne:wght@700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&display=swap">
 <style>
   /* Funk: a 70s video-store wall. Cream and brown by day, chocolate after sunset in Paris. */
   :root { --maxw:1120px; --mono:Inter,system-ui,sans-serif; --pillf:Inter,system-ui,sans-serif; --display:"Playfair Display",Georgia,serif; --title:Syne,Inter,system-ui,sans-serif; }
@@ -124,7 +124,6 @@
   .pill[data-tspdt].on { background:var(--y); color:#3b1f12; }
   .pill[data-watched].on { background:var(--t); }
   .pill[data-watchlist].on { background:var(--p); }
-  body:has(#mindex.on) .controls { padding-right:var(--idxw,0px); }
   /* The sort: plain words, "Sort" then the current order with a drawn chevron.
      The <select> itself is kept (bare) so phones still open their own picker. */
   .sels { margin-left:auto; position:relative; display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
@@ -253,6 +252,85 @@
     .lrow .where { margin-left:0; max-width:none; justify-content:flex-start; }
   }
 </style>
+<style>
+/* ---- The look: white and black by day, near-black after sunset in Paris, one tomato accent, Inter Tight.
+   It sits over the base styles above and sets their colours and fonts. ---- */
+/* D's white grid, type and checkboxes, with A's platforms: names in small tomato capitals, no colour code, no numbers. */
+body[data-skin] { --bg:#FFFFFF; --card:#FFFFFF; --fg:#111111; --muted:#6E6E6E; --faint:#E3E3E3; --line:#111111;
+  --o:#111111; --y:#E8411A; --t:#111111; --p:#E8411A; --kino:#111111; --accent-text:#E8411A; --shadow:#111111;
+  --mono:"Inter Tight",system-ui,sans-serif; --pillf:"Inter Tight",system-ui,sans-serif; --title:"Inter Tight",system-ui,sans-serif;
+  --display:"Inter Tight",system-ui,sans-serif; --tint:transparent; --tint2:#E3E3E3; --accent:#E8411A; --on-accent:#FFFFFF;
+  --icon-off:#B5B5B5; --poster-bg:#F2F2F2; --veil:rgba(255,255,255,.94); color-scheme:light; }
+/* Night (after sunset in Paris): the same page, inverted, the tomato a little brighter with dark text on it. */
+body[data-skin="funknight"] { --bg:#121212; --card:#121212; --fg:#F2F2F2; --muted:#9A9A9A; --faint:#2C2C2C; --line:#F2F2F2;
+  --o:#F2F2F2; --t:#F2F2F2; --kino:#F2F2F2; --shadow:#F2F2F2; --tint2:#2C2C2C; --accent:#FF5A36; --y:#FF5A36; --p:#FF5A36; --accent-text:#FF5A36;
+  --on-accent:#121212; --icon-off:#555555; --poster-bg:#1E1E1E; --veil:rgba(18,18,18,.94); color-scheme:dark; }
+header { border-bottom:0; }
+.bar { --lg:30px; align-items:center; padding:18px 0 14px; }
+nav, .srch { top:0; }
+.logo { font-family:var(--display); font-weight:800; letter-spacing:-.045em; text-transform:capitalize; color:var(--fg); line-height:1; padding:0; }
+.logo i { color:var(--fg); }
+.logo::after { content:"."; color:var(--accent); }
+.tab { color:var(--icon-off); }
+.tab.active { color:var(--fg); }
+
+/* Filters: words on a line, each choice and toggle a little checkbox, filled when on. */
+/* One strong black rule under the filters, nothing under the logo: header and filters read as one block. */
+.ctlbar { border-bottom:2px solid var(--fg); padding-bottom:10px; }
+.controls { padding-top:4px; }
+.pills { gap:6px; }
+.grp { gap:4px 16px; }
+.grp + .grp { border-left-color:var(--faint); margin-left:6px; padding-left:18px; }
+.pill { background:none; border:0; border-radius:0; padding:6px 0; font:600 14px/1.2 var(--pillf); letter-spacing:-.01em; color:var(--fg); }
+@media (hover:hover) { .pill:hover { background:none; text-decoration:underline; text-underline-offset:4px; } }
+.pill.drop.open { background:none; border:0; text-decoration:underline; text-underline-offset:4px; text-decoration-thickness:2px; }
+.pill .n { background:var(--fg); color:var(--bg); }
+.pill.ch, body[data-skin] .pill.ch, .pill.tog { color:var(--fg); background:none; border:0; }
+.pill.ch::before, .pill.tog::before { content:""; flex:none; width:11px; height:11px; margin-right:7px; box-shadow:inset 0 0 0 1.5px var(--fg); }
+.pill.ch:not(.off)::before, .pill.tog.on::before { background:var(--fg); }
+.pill.ch.off, .pill.tog { color:var(--muted); }
+.pill.tog.on, .pill[data-tspdt].on, .pill[data-watched].on, .pill[data-watchlist].on { background:none; color:var(--fg); }
+@media (hover:hover) { .pill.ch:hover, .pill.ch.off:hover { background:none; border:0; color:var(--fg); } }
+.slabel { color:var(--muted); font-size:14px; }
+.sel { font-size:14px; }
+
+/* Search: a ruled line. */
+.srch.open { background:none; border:0; border-radius:0; box-shadow:inset 0 -1px 0 var(--fg); padding:0 2px; }
+.srch.open:focus-within { background:none; box-shadow:inset 0 -2px 0 var(--fg); }
+.sclear { background:var(--fg); color:var(--bg); }
+
+/* Cards: a flat poster, a short tomato dash, the title, and the platforms in tomato capitals. */
+#view { gap:38px 20px; }
+.poster { border-radius:0; box-shadow:none; background:var(--poster-bg); }
+@media (hover:hover) {
+  .film:hover .poster, .film:nth-child(even):hover .poster { transform:none; box-shadow:none; opacity:.88; }
+}
+.info { margin-top:10px; padding-top:0; }
+.info::before { content:""; display:block; width:22px; height:2px; margin-bottom:12px; background:var(--accent); }
+.ti { font:700 15px/1.2 var(--title); letter-spacing:-.015em; }
+.by { color:var(--muted); font-size:12px; }
+.where { gap:3px 10px; margin-top:8px; }
+.where .sv { background:none; padding:0; border-radius:0; font:600 10.5px/1.5 var(--pillf); text-transform:uppercase; letter-spacing:.06em; color:var(--accent); }
+.where .rg { color:var(--muted); font-weight:500; }
+.where .sv.x.open, .where .sv.x:hover { background:var(--bg); box-shadow:none; }
+/* TSPDT rank: a tomato block flush in the poster's top-right corner. */
+.tspdt { top:0; right:0; width:auto; height:auto; padding:7px 9px; border:0; border-radius:0; background:var(--accent); color:var(--on-accent); font:700 13px/1 var(--pillf); letter-spacing:.02em; transform:none; }
+.newtag { top:8px; left:8px; background:var(--accent); color:var(--on-accent); border:0; transform:none; font:700 10px/1.4 var(--pillf); }
+.lrow { border-bottom:1px solid var(--faint); }
+.lrow .ti { font-size:19px; }
+.lrow .tspdt, .lrow .newtag { transform:none; border-radius:0; }
+.lrow .tspdt { padding:2px 6px; font-size:10.5px; }
+footer::before { height:1px; background:var(--fg); }
+#mindex { border-radius:0; border:1px solid var(--fg); background:var(--card); }
+#mindex span { color:var(--fg); }
+#lightbox { background:var(--veil); }
+#lightbox img { border:0; border-radius:0; box-shadow:none; }
+@media (max-width:560px) {
+  .bar { --lg:26px; padding:12px 0 10px; }
+  .grp { gap:4px 14px; }
+  #view { gap:30px 16px; }
+}
+</style>
 </head>
 <body data-skin="funk">
 <header><div class="wrap">
@@ -325,10 +403,15 @@ function yearIn(y){
   return isNaN(n) || YEAR_BUCKETS.some(b => state.yearBuckets.has(b.k) && b.test(n));
 }
 const rank = f => tspdt.get(f.id);
-// Top rated: the TMDB rating pulled toward the catalog average as if by 500 more votes, so a film
-// needs both a good rating and many raters to rise (Tokyo Story above Deadpool, obscure 10/10s sink).
-let meanRating = 6.5;
-const score = f => (f.votes * f.rating + 500 * meanRating) / (f.votes + 500);
+// Top rated: the Letterboxd average pulled toward Letterboxd's mean as if by LB_PULL more ratings, so a
+// film needs both a good rating and many raters to rise (obscure 5-star films sink). Letterboxd's
+// members are film lovers; TMDB's crowd put Forrest Gump near the top. A film without a Letterboxd
+// rating falls back to TMDB's, pulled toward TMDB's mean as if by 500 more votes and halved to 5 points.
+// fetch.py's write_site works out the same score for top.json.
+let meanRating = 6.5, lbMean = 3.3;
+const LB_PULL = 2000;
+const score = f => f.lb != null ? (f.lbn * f.lb + LB_PULL * lbMean) / (f.lbn + LB_PULL)
+                                : (f.votes * f.rating + 500 * meanRating) / (f.votes + 500) / 2;
 
 // Search: every word must match title, original title, director, year,
 // country, genres or a platform. A four-digit word is an exact year; "60s" or
@@ -785,6 +868,7 @@ let partial = false;
 function useData(d, isPartial){
   data = d; partial = isPartial;
   if(d.mean) meanRating = d.mean;
+  if(d.lbmean) lbMean = d.lbmean;
   else { const rated = d.films.filter(f => f.votes >= 50); if(rated.length) meanRating = rated.reduce((n, f) => n + f.rating, 0) / rated.length; }
   _sorted.clear();
 }
