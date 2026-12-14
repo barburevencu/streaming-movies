@@ -319,6 +319,9 @@ nav, .srch { top:0; }
 .ti { font:700 15px/1.2 var(--title); letter-spacing:-.015em; }
 .by { color:var(--muted); font-size:12px; }
 .where { gap:3px 10px; margin-top:8px; }
+/* Platforms at the foot of the card: the cards of a row stretch to the tallest, so their platforms share one line. */
+#view:not(.list) { align-items:stretch; }
+.film > .where { margin-top:auto; padding-top:8px; }
 .where .sv { background:none; padding:0; border-radius:0; font:600 10.5px/1.5 var(--pillf); text-transform:uppercase; letter-spacing:.06em; color:var(--accent); }
 .where .rg { color:var(--muted); font-weight:500; }
 .where .sv.x.open, .where .sv.x:hover { background:var(--bg); box-shadow:none; }
