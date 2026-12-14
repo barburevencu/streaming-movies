@@ -285,6 +285,13 @@ nav, .srch { top:0; }
 @media (hover:hover) { .pill:hover { background:none; text-decoration:underline; text-underline-offset:4px; } }
 .pill.drop.open { background:none; border:0; text-decoration:underline; text-underline-offset:4px; text-decoration-thickness:2px; }
 .pill .n { background:var(--fg); color:var(--bg); }
+/* Clear: two drawn strokes, centred on the count beside it (the × character sits low in its line), with even
+   room between count, clear and arrow. The padding keeps a 24px tap target. */
+.pill .x { position:relative; display:inline-block; box-sizing:content-box; width:10px; height:10px; margin:-7px -7px -7px 7px; padding:7px; font-size:0; opacity:.6; }
+.pill .x::before, .pill .x::after { content:""; position:absolute; left:50%; top:50%; width:11px; height:1.6px; border-radius:1px;
+  background:currentColor; transform:translate(-50%,-50%) rotate(45deg); }
+.pill .x::after { transform:translate(-50%,-50%) rotate(-45deg); }
+.pill.drop:has(.x)::after { margin-left:12px; }
 .pill.ch, body[data-skin] .pill.ch, .pill.tog { color:var(--fg); background:none; border:0; }
 .pill.ch::before, .pill.tog::before { content:""; flex:none; width:11px; height:11px; margin-right:7px; box-shadow:inset 0 0 0 1.5px var(--fg); }
 .pill.ch:not(.off)::before, .pill.tog.on::before { background:var(--fg); }
