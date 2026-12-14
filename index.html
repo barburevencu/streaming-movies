@@ -318,7 +318,9 @@ nav, .srch { top:0; }
 .info::before { content:""; display:block; width:22px; height:2px; margin-bottom:12px; background:var(--accent); }
 .ti { font:700 15px/1.2 var(--title); letter-spacing:-.015em; }
 .by { color:var(--muted); font-size:12px; }
-.where { gap:3px 10px; margin-top:8px; }
+.where { gap:3px 6px; margin-top:8px; }
+/* A dot between a film's platforms (after its countries, when they're open). */
+.where .sv:not(:last-child)::after { content:"·"; margin-left:6px; }
 /* Platforms at the foot of the card: the cards of a row stretch to the tallest, so their platforms share one line. */
 #view:not(.list) { align-items:stretch; }
 .film > .where { margin-top:auto; padding-top:8px; }
