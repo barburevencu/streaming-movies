@@ -33,7 +33,6 @@ SIX = ["RO", "US", "GB", "IT", "DE", "FR"]
 # order of the site's Platforms pills.
 PLATFORMS = {
     "Criterion": (["Criterion Channel"], ["US"]),
-    "Mubi": (["MUBI"], SIX),
     "Kanopy": (["Kanopy"], ["US"]),
     "HBO": (["HBO Max", "Max"], ["RO"]),
     "Apple TV": (["Apple TV", "Apple TV Plus", "Apple TV+"], ["US"]),  # the subscription; the store is "Apple TV Store"
@@ -157,6 +156,38 @@ def write_json(name, obj, **kw):
     tmp.replace(HERE / name)
 
 
+# data.json's films as a table: the column names once, then one row per film ("" where a field is
+# empty), and where it streams as "platform number:regions", e.g. "1:RO,US;5:US". Repeating every
+# field name for 24,000 films made the file twice the size, and a phone has to read all of it.
+COLS = ["id", "title", "orig", "lang", "year", "director", "country", "runtime", "genres", "poster",
+        "rating", "votes", "added", "where"]
+TOP = 60  # films in top.json: the site's first screen, drawn before the whole catalog arrives
+
+
+def pack_where(where, names):
+    return ";".join(f"{names.index(s)}:{','.join(rs)}" for s, rs in where.items())
+
+
+def write_site(films, platforms, generated_at):
+    """data.json (every film, as a table) and top.json (the first screen as the site opens:
+    Top rated, every platform and region), in the same format."""
+    names = [p["name"] for p in platforms]
+    unknown = {c for f in films for c in f} - set(COLS)
+    assert not unknown, f"columns missing from COLS: {unknown}"
+
+    def table(fs):
+        return [[pack_where(f[c], names) if c == "where" else f.get(c, "") for c in COLS] for f in fs]
+
+    # Top rated as the site works it out: the rating pulled toward the catalog average as if by 500 more votes.
+    rated = [f for f in films if f.get("votes", 0) >= 50]
+    mean = sum(f["rating"] for f in rated) / len(rated) if rated else 6.5
+    score = lambda f: (f.get("votes", 0) * f.get("rating", 0) + 500 * mean) / (f.get("votes", 0) + 500)
+    top = sorted(films, key=score, reverse=True)[:TOP]
+    head = {"generated_at": generated_at, "platforms": platforms, "mean": mean, "cols": COLS}
+    write_json("data.json", {**head, "rows": table(films)}, separators=(",", ":"))
+    write_json("top.json", {**head, "rows": table(top)}, separators=(",", ":"))
+
+
 def track(state, where, today):
     """Update state.json's first/last seen per film, platform and region with this run's
     availability; return the keys seen now and the date each film counts as added.
@@ -259,11 +290,10 @@ def main():
                 gone.append({"id": int(mid), "title": d["title"], "year": d["year"], "platform": platform,
                              "region": region, "last": e["last"]})
 
-    write_json("data.json", {
-        "generated_at": dt.datetime.now().isoformat(timespec="seconds"),
-        "platforms": [{"name": s, "regions": r} for s, (_, r) in platforms.items()],
-        "films": films, "gone": gone,
-    }, separators=(",", ":"))
+    # The site doesn't show what left, so it's kept apart from the data the page downloads.
+    write_json("gone.json", gone, separators=(",", ":"))
+    write_site(films, [{"name": s, "regions": r} for s, (_, r) in platforms.items()],
+               dt.datetime.now().isoformat(timespec="seconds"))
     print(f"{len(films)} films written to data.json")
 
 

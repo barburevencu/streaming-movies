@@ -21,10 +21,10 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Onest:wght@700&family=Playfair+Display:wght@900&family=Syne:wght@700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@900&family=Syne:wght@700&display=swap">
 <style>
   /* Funk: a 70s video-store wall. Cream and brown by day, chocolate after sunset in Paris. */
-  :root { --maxw:1120px; --mono:Inter,system-ui,sans-serif; --pillf:Onest,Inter,system-ui,sans-serif; --display:"Playfair Display",Georgia,serif; --title:Syne,Inter,system-ui,sans-serif; }
+  :root { --maxw:1120px; --mono:Inter,system-ui,sans-serif; --pillf:Inter,system-ui,sans-serif; --display:"Playfair Display",Georgia,serif; --title:Syne,Inter,system-ui,sans-serif; }
   body[data-skin="funk"] {
     --bg:#f6ead2; --card:#fff8ea; --fg:#3b1f12; --muted:#8a6a52; --faint:#c9b597; --line:#3b1f12;
     --kino:#7a1f2b; --o:#e5532d; --y:#f2a93b; --t:#1f8a84; --p:#c23b6b; --accent-text:#c23b6b; --shadow:#e5532d; color-scheme:light;
@@ -59,59 +59,81 @@
     .tab:hover { color:var(--fg); }
   }
   .tab.active { color:var(--o); }
-  .srch { display:flex; align-items:center; }
+  /* Search: closed, a bare magnifier like the view icons; open, a soft tinted field like the filter chips, the
+     magnifier inside it on the left and a round × on the right: it clears what's typed, or closes an empty search. Focused, it
+     turns into a little card with an ink ring, as an open Platforms chip does. */
+  .srch { display:flex; align-items:center; height:36px; border:1.5px solid transparent; border-radius:999px;
+          transition:background .12s, border-color .12s; }
   .sicon { display:flex; cursor:pointer; background:none; border:0; padding:4px; color:var(--fg); }
   .sicon svg { width:18px; height:18px; }
-  .srch.open .sicon, .srch:not(.open) .search { display:none; }
-  .search { width:180px; font:12.5px/1.5 var(--mono); color:var(--fg); background:var(--card);
-            border:2px solid var(--fg); border-radius:999px; padding:6px 14px; }
-  .search:focus { outline:none; box-shadow:3px 3px 0 var(--o); }
+  .srch:not(.open) .search, .srch:not(.open) .sclear { display:none; }
+  .srch.open { background:color-mix(in srgb, var(--fg) 7%, transparent); padding:0 5px 0 11px; cursor:text; }
+  .srch.open:focus-within { background:var(--card); border-color:var(--fg); }
+  .srch.open .sicon { padding:0; color:var(--muted); pointer-events:none; }
+  .srch.open .sicon svg { width:16px; height:16px; }
+  .search { width:220px; height:100%; font:500 14px/1 var(--mono); color:var(--fg); background:transparent; border:0;
+            padding:0 8px 0 9px; }
+  .search::placeholder { color:var(--muted); opacity:1; font-weight:400; }
+  .search:focus { outline:none; }
   /* Safari draws type="search" as its own search field, ignoring the height and padding set here;
-     plain styling makes every browser size the box the same way. */
+     plain styling makes every browser size the box the same way. Its own blue clear button gives way to ours. */
   .search { -webkit-appearance:none; appearance:none; margin:0; }
-  .search::-webkit-search-decoration { -webkit-appearance:none; }
+  .search::-webkit-search-decoration, .search::-webkit-search-cancel-button { -webkit-appearance:none; display:none; }
+  .sclear { display:grid; place-items:center; flex:none; width:22px; height:22px; border:0; border-radius:50%; cursor:pointer;
+            background:color-mix(in srgb, var(--fg) 14%, transparent); color:var(--fg); }
+  .sclear svg { width:8px; height:8px; }
+  @media (hover:hover) {
+    .sclear:hover { background:var(--fg); color:var(--bg); }
+  }
 
-  .controls { display:flex; flex-direction:column; gap:10px; padding:22px 0 4px; }
+  .controls { display:flex; flex-direction:column; gap:10px; padding:20px 0 4px; }
   /* The pills stick under the header while the films scroll beneath them. */
-  .ctlbar { position:sticky; top:var(--hdr,0px); z-index:9; background:var(--bg); padding-bottom:12px; }
+  .ctlbar { position:sticky; top:var(--hdr,0px); z-index:9; background:var(--bg); padding-bottom:14px; }
   .pills { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-  .pill { cursor:pointer; border:2px solid var(--fg); border-radius:999px; padding:5px 13px; font:700 12px var(--pillf);
-          background:var(--card); color:var(--fg); transition:transform .1s; }
+  /* One quiet chip for everything: a soft tint, no outline. Colour is kept for what is switched on. */
+  body { --tint:color-mix(in srgb, var(--fg) 7%, transparent); --tint2:color-mix(in srgb, var(--fg) 13%, transparent); }
+  .grp { display:inline-flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .grp + .grp { margin-left:10px; padding-left:16px; border-left:1.5px solid var(--tint2); }
+  .pill { display:inline-flex; align-items:center; cursor:pointer; border:1.5px solid transparent; border-radius:999px;
+          padding:6px 14px; font:600 13px/1.2 var(--pillf); letter-spacing:-.005em; white-space:nowrap;
+          background:var(--tint); color:var(--fg); transition:background .12s, color .12s, border-color .12s, transform .08s; }
   @media (hover:hover) {
-    .pill:hover { transform:translateY(-1px); box-shadow:2px 2px 0 var(--fg); }
+    .pill:hover { background:var(--tint2); }
   }
-  /* The same lift while a finger is on the pill (set in JS: :active needs a touch listener on iOS). */
-  .pill.pressed { transform:translateY(-1px); box-shadow:2px 2px 0 var(--fg); }
-  .pill.off { color:var(--muted); border-color:var(--faint); background:transparent; }
-  /* Segmented bars: a filter and its choices, or the on/off toggles, joined into one strip, the
-     pills inside it divided by thin lines. A press or hover darkens a segment rather than lifting it. */
-  .seg { display:inline-flex; border:2px solid var(--fg); border-radius:999px; overflow:hidden; background:var(--card); }
-  .seg .pill { border:0; border-radius:0; }
-  .seg .pill + .pill { border-left:1.5px solid var(--fg); }
-  .seg .pill.pressed { transform:none; box-shadow:inset 0 0 0 99px rgba(0,0,0,.1); }
-  @media (hover:hover) {
-    .seg .pill:hover { transform:none; box-shadow:inset 0 0 0 99px rgba(0,0,0,.08); }
-  }
-  .pill.all { font-weight:700; text-transform:uppercase; letter-spacing:.06em; }
-  .pill .x { margin-left:2px; padding:6px 4px 6px 6px; margin-top:-6px; margin-bottom:-6px; font-size:1.2em; line-height:1; opacity:.8; }
+  /* The same press while a finger is on the pill (set in JS: :active needs a touch listener on iOS). */
+  .pill.pressed { transform:scale(.96); }
+  /* Platforms and Year open their choices: a chevron that turns over when open. */
+  .pill.drop::after { content:""; width:5px; height:5px; margin:-3px 1px 0 9px; border:solid currentColor; border-width:0 1.8px 1.8px 0;
+                      transform:rotate(45deg); transition:transform .15s; opacity:.7; }
+  .pill.drop.open { background:var(--card); border-color:var(--fg); }
+  .pill.drop.open::after { transform:rotate(-135deg); margin-top:3px; }
+  .pill .n { display:inline-grid; place-items:center; min-width:18px; height:18px; margin:-2px -4px -2px 7px; padding:0 5px;
+             border-radius:999px; background:var(--o); color:#fff8ea; font-size:11px; font-weight:700; }
+  .pill .x { margin:-6px -6px -6px 4px; padding:6px; font-size:1.15em; line-height:1; opacity:.55; }
   .pill .x:hover { opacity:1; }
-  /* Left to right the pills follow the header stripes (ink, orange, yellow, teal), then pink. */
-  .pill.all.on { background:var(--o); color:#fff8ea; }
-  .pill[data-svcall].on { background:var(--fg); color:var(--bg); }
-  .pill[data-yall].on { background:var(--o); color:#fff8ea; }
+  /* A choice that is in: solid orange; one that is out: just its name, faded, in a faint ring. */
+  .pill.ch { background:var(--o); color:#fff8ea; }
+  body[data-skin="funknight"] .pill.ch { color:#22130c; }
+  .pill.ch.off { background:transparent; border-color:color-mix(in srgb, var(--fg) 16%, transparent); color:var(--muted); }
+  @media (hover:hover) {
+    .pill.ch:hover { background:color-mix(in srgb, var(--o) 85%, var(--fg)); }
+    .pill.ch.off:hover { background:transparent; border-color:var(--fg); color:var(--fg); }
+  }
+  /* The toggles take their stripe colour when on. */
+  .pill.tog.on { color:#fff8ea; }
   .pill[data-tspdt].on { background:var(--y); color:#3b1f12; }
-  .pill[data-watched].on { background:var(--t); color:#fff8ea; }
-  .pill[data-watchlist].on { background:var(--p); color:#fff8ea; }
+  .pill[data-watched].on { background:var(--t); }
+  .pill[data-watchlist].on { background:var(--p); }
   body:has(#mindex.on) .controls { padding-right:var(--idxw,0px); }
-  /* The sort: a segmented bar like the filters, "Sort" then the current order with a drawn chevron.
+  /* The sort: plain words, "Sort" then the current order with a drawn chevron.
      The <select> itself is kept (bare) so phones still open their own picker. */
-  .sels { margin-left:auto; position:relative; }
-  .slabel { display:flex; align-items:center; padding:5px 13px; font:700 12px var(--pillf); text-transform:uppercase; letter-spacing:.06em; }
-  .sel { appearance:none; -webkit-appearance:none; font:700 12px var(--pillf); color:var(--fg); background:transparent; border:0;
-         border-left:1.5px solid var(--fg); padding:5px 32px 5px 13px; cursor:pointer; border-radius:0; }
-  .sel:focus-visible { outline:none; box-shadow:inset 0 0 0 99px rgba(0,0,0,.08); }
-  .sels::after { content:""; position:absolute; right:14px; top:50%; width:6px; height:6px; margin-top:-5px; pointer-events:none;
-                 border:solid var(--fg); border-width:0 2px 2px 0; transform:rotate(45deg); }
+  .sels { margin-left:auto; position:relative; display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
+  .slabel { font:500 13px var(--pillf); color:var(--muted); }
+  .sel { appearance:none; -webkit-appearance:none; font:600 13px var(--pillf); color:var(--fg); background:transparent; border:0;
+         padding:6px 20px 6px 0; cursor:pointer; border-radius:0; }
+  .sel:focus-visible { outline:2px solid var(--o); outline-offset:2px; border-radius:4px; }
+  .sels::after { content:""; position:absolute; right:4px; top:50%; width:5px; height:5px; margin-top:-4px; pointer-events:none;
+                 border:solid var(--fg); border-width:0 1.8px 1.8px 0; transform:rotate(45deg); opacity:.7; }
 
   /* The wall: posters as tape boxes on a shelf. */
   main { padding:16px 0 40px; }
@@ -147,14 +169,15 @@
             font:700 10.5px var(--mono); text-transform:uppercase; letter-spacing:.08em; border:2px solid var(--fg); transform:rotate(-6deg); }
   /* Platforms: little stickers. */
   .where { display:flex; flex-wrap:wrap; gap:5px; margin-top:7px; }
-  .where .sv { cursor:default; user-select:none; -webkit-user-select:none; font:700 11px var(--pillf); padding:2px 8px; border-radius:999px;
-             border:1px solid var(--fg); background:var(--card); white-space:nowrap; }
+  .where .sv { cursor:default; user-select:none; -webkit-user-select:none; font:600 11px/1.5 var(--pillf); padding:1px 7px; border-radius:5px;
+             color:color-mix(in srgb, var(--fg) 80%, transparent); background:var(--tint); white-space:nowrap; }
+  .where .sv.x.open, .where .sv.x:hover { background:var(--card); box-shadow:0 0 0 1px var(--tint2); }
   /* Countries: a lighter grey after the name, folded away until the pill is opened: with a mouse by hovering it, on a
      touch screen by tapping it (a tap elsewhere, or on another pill, closes it; JS toggles .open). The pill grows over
      its neighbours instead of pushing them (its right margin shrinks by the same amount), so nothing around it moves,
      wraps or flickers. Pills with no countries (.x missing) never react. */
   .where .sv { position:relative; transition:margin .2s ease, opacity .2s ease; }
-  .where .rg { color:color-mix(in srgb, var(--muted) 60%, var(--card)); display:inline-block; vertical-align:bottom; width:0;
+  .where .rg { color:var(--muted); font-weight:500; display:inline-block; vertical-align:bottom; width:0;
                margin-left:0; opacity:0; overflow:hidden; white-space:nowrap;
                transition:width .2s ease, margin-left .2s ease, opacity .2s ease; }
   .where .sv.x.open { z-index:2; margin-right:calc(-1 * (var(--w, 0px) + 4px)); }
@@ -209,22 +232,21 @@
                    scrollbar-width:none; -webkit-overflow-scrolling:touch; }
     .pills.swipe::-webkit-scrollbar { display:none; }
     .pills.swipe > * { flex:none; }
+    .pills.swipe .grp { flex-wrap:nowrap; }
     .bar { flex-wrap:wrap; gap:10px; }
     .bar { --lg:34px; }
     /* An open search fills what's left of the logo's row, the view icons stepping aside to make room
-       (the logo keeps its size); 13px text, which makes iOS Safari zoom in when the box is focused (16px would not). */
+       (the logo keeps its size). */
     .bar:has(.srch.open) nav { display:none; }
-    /* The open box is 23.5px tall, the text centred inside, and centred on the middle of the logo's lowercase "o". It's placed
-       from the baseline, which every browser agrees on. With the typed text's baseline on the logo's, the box's middle is
-       measured (Playfair Display Black at 34px, Inter text at 13px) to sit 2.1px below the o's middle, so the box moves up
-       4.35px: 2.25px for the original offset plus those 2.1px. */
-    .bar:has(.srch.open) { align-items:baseline; }
-    .srch.open { flex:1 1 0; min-width:0; position:relative; top:-4.35px; }
-    .srch.open .search { width:100%; height:23.5px; font-size:13px; line-height:1; padding:0 12px; }
+    /* The open field stays centred on the logo's lowercase letters like the icons, 34px tall, and its text is 16px
+       so iOS Safari doesn't zoom the page in when it's focused. */
+    .srch { height:34px; }
+    .srch.open { flex:1 1 0; min-width:0; }
+    .srch.open .search { width:100%; min-width:0; font-size:16px; }
     #view { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:26px 18px; }
     .by .ph-hide, .mdet { display:none; }
     /* Netflix with all six countries is wider than a two-column card in this bold face: a touch smaller on phones. */
-    .where .sv { font-size:10.25px; padding:2px 7px; }
+    .where .sv { font-size:10.5px; padding:1px 6px; }
     .lrow { flex-wrap:wrap; }
     .lrow .ti { font-size:19px; }
     .lmain { flex-basis:100%; }
@@ -244,8 +266,10 @@
       <button class="sicon" id="sicon" type="button" aria-label="Search" title="Search (/)">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
           <circle cx="6.75" cy="6.75" r="4.75"/><path d="M10.25 10.25 14.5 14.5"/></svg></button>
-      <input id="search" class="search" type="search" placeholder="search" aria-label="Search films, directors, countries, genres"
+      <input id="search" class="search" type="search" placeholder="Search" aria-label="Search films, directors, countries, genres"
         autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+      <button class="sclear" id="sclear" type="button" aria-label="Clear search" title="Clear (Esc)">
+        <svg viewBox="0 0 8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M1 1l6 6M7 1 1 7"/></svg></button>
     </div>
   </div>
 </div></header>
@@ -264,7 +288,9 @@ const YEAR_BUCKETS = [
   { k:"old",    label:"20th century", test:y => y < 2000 },
 ];
 const SORT_OPTS = [["top","Top rated"], ["tspdt","TSPDT rank"], ["added","Newly added"], ["title","A–Z"], ["old","Oldest first"], ["new","Newest first"]];
-const CHUNK = 250;  // rows added per scroll step: the full list runs to thousands
+const FIRST = 60;   // rows drawn at once after a tap: a screen or two, so a filter or sort answers quickly
+const CHUNK = 200;  // rows added per scroll step after that: the full list runs to thousands
+const EAGER = 10;   // posters at the top fetched straight away, ahead of the rest
 
 let data = null, tspdt = new Map(), tspdtEdition = "", watched = new Set(), watchlist = new Set();
 const initialState = () => ({ view:"posters", platforms:new Set(), regions:new Set(), platformsOpen:false,
@@ -346,9 +372,10 @@ function badge(f){
   const t = `#${r} in TSPDT's 1,000 Greatest Films${tspdtEdition ? ", " + tspdtEdition : ""}`;
   return `<span class="tspdt" title="${esc(t)}">#${r}</span>`;
 }
-function posterImg(f){
+function posterImg(f, i){
   if(!f.poster) return `<span class="poster"></span>`;
-  return `<img class="poster" src="https://image.tmdb.org/t/p/w342${esc(f.poster)}" alt="" loading="lazy" decoding="async">`;
+  const load = i < EAGER ? `fetchpriority="high"` : `loading="lazy"`;
+  return `<img class="poster" src="https://image.tmdb.org/t/p/w342${esc(f.poster)}" alt="" ${load} decoding="async">`;
 }
 // Soft hyphens every few letters in very long words, so a title like Symbiopsychotaxiplasm
 // wraps with a hyphen at the last spot that fits rather than overflowing the card.
@@ -360,8 +387,8 @@ function stickers(f){
 const titleLink = f => `<a href="https://letterboxd.com/tmdb/${f.id}/" target="_blank" rel="noopener">${esc(breakable(f.title))}</a>${badge(f)}` +
   (isNew(f) ? `<span class="newtag">new</span>` : "");
 const igAttr = ig => ig ? ` data-ig="${esc(ig)}"` : "";
-function posterCard(f, ig){
-  return `<div class="film"${igAttr(ig)}>${posterImg(f)}<div class="info">
+function posterCard(f, ig, i){
+  return `<div class="film"${igAttr(ig)}>${posterImg(f, i)}<div class="info">
     <div class="ti">${titleLink(f)}</div>
     <div class="by">${metaLine(f)}</div>
     ${detailLine(f) ? `<div class="by mdet">${esc(detailLine(f))}</div>` : ""}</div>
@@ -429,15 +456,15 @@ function filmsView(){
   return rows;
 }
 // --- Drawing: the first chunk at once, more as the end scrolls into view. ---
-let _rows = [], _shown = 0, _sig = "";
+let _rows = [], _shown = 0, _sig = "", _base = "";
 const viewEl = document.getElementById("view");
 const moreObs = new IntersectionObserver(es => { if(es.some(e => e.isIntersecting)) drawMore(); }, {rootMargin:"1200px"});
 function drawMore(upTo){
-  const end = Math.min(_rows.length, Math.max(_shown + CHUNK, upTo || 0));
+  const end = Math.min(_rows.length, Math.max(_shown + (_shown ? CHUNK : FIRST), upTo || 0));
   if(end <= _shown) return;
   const old = viewEl.querySelector(".more"); if(old) old.remove();
   const draw = state.view === "list" ? listLine : posterCard;
-  viewEl.insertAdjacentHTML("beforeend", _rows.slice(_shown, end).map(([f, ig]) => draw(f, ig)).join("") + (end < _rows.length ? `<div class="more"></div>` : ""));
+  viewEl.insertAdjacentHTML("beforeend", _rows.slice(_shown, end).map(([f, ig], i) => draw(f, ig, _shown + i)).join("") + (end < _rows.length ? `<div class="more"></div>` : ""));
   _shown = end;
   const m = viewEl.querySelector(".more"); if(m) moreObs.observe(m);
 }
@@ -445,11 +472,24 @@ function renderView(){
   viewEl.classList.toggle("list", state.view === "list");
   const rows = filmsView();
   // Same films in the same order, drawn the same way: leave the page (and its scroll) alone.
-  const sig = [state.view, state.sort, state.tspdtOnly, [...state.platforms], [...state.regions],
-    rows.map(([f, ig]) => f.id + ig)].join("|");
+  // With nothing to show, the message quotes the search, so a new search must redraw it.
+  // How each card is drawn (base), then which cards: two lists with the same base differ only in their films.
+  const base = [state.view, state.sort, state.tspdtOnly, [...state.platforms], [...state.regions]].join("|");
+  const sig = [base, partial, rows.length ? rows.map(([f, ig]) => f.id + ig) : "empty:" + state.query.trim()].join("|");
   if(sig === _sig) return;
-  _sig = sig; _rows = rows; _shown = 0;
-  viewEl.innerHTML = rows.length ? "" : `<div class="empty">${_qWords.length ? `Nothing matches “${esc(state.query.trim())}”.` : "Nothing to show."}</div>`;
+  // The cards on the page are the first of the new list too (the whole catalog arriving after the first screen,
+  // or a filter that only changes films further down): keep them, and only the rest is drawn as you scroll.
+  const kept = _shown && _base === base && _shown <= rows.length &&
+    _rows.slice(0, _shown).every(([f, ig], i) => rows[i][0].id === f.id && rows[i][1] === ig);
+  _sig = sig; _base = base; _rows = rows;
+  if(kept){
+    viewEl.querySelector(".more")?.remove();
+    if(_shown < rows.length){ viewEl.insertAdjacentHTML("beforeend", `<div class="more"></div>`); moreObs.observe(viewEl.querySelector(".more")); }
+    return;
+  }
+  _shown = 0;
+  const none = partial ? "Loading…" : _qWords.length ? `Nothing matches “${esc(state.query.trim())}”.` : "Nothing to show.";
+  viewEl.innerHTML = rows.length ? "" : `<div class="empty">${none}</div>`;
   drawMore();
 }
 
@@ -547,7 +587,7 @@ let _measure;
 function fitSel(sel){
   _measure ||= document.createElement("canvas").getContext("2d");
   _measure.font = getComputedStyle(sel).font;
-  sel.style.width = Math.ceil(_measure.measureText(sel.selectedOptions[0]?.text || "").width) + 13 + 32 + 2 + "px";
+  sel.style.width = Math.ceil(_measure.measureText(sel.selectedOptions[0]?.text || "").width) + 20 + 2 + "px";
 }
 document.fonts?.ready.then(() => { const sel = document.getElementById("sort"); if(sel) fitSel(sel); });
 // Platforms and Year are always coloured: a tap opens, the next folds, keeping the choices.
@@ -559,21 +599,25 @@ function renderControls(){
   const allYears = state.yearBuckets.size === YEAR_BUCKETS.length;
   const p = (cls, attrs, label, title, x = "") => `<button class="pill ${cls}" ${attrs}${title ? ` title="${esc(title)}"` : ""}>${esc(label)}${x}</button>`;
   const clearX = `<span class="x" role="button" aria-label="Clear">×</span>`;
-  const svcAll = p("all on", `data-svcall="1"`, "Platforms" + (!state.platformsOpen && platformsChanged() ? ` (${state.platforms.size})` : ""), "", !state.platformsOpen && platformsChanged() ? clearX : "");
-  const svcChoices = state.platformsOpen ? svc.map(s => p(state.platforms.has(s) ? "" : "off", `data-s="${esc(s)}"`, s)).join("") : "";
-  const tspdtPill = (tspdt.size ? p("all" + (state.tspdtOnly ? " on" : ""), `data-tspdt="1"`, "TSPDT", "Only films in TSPDT's 1,000 Greatest Films, with their rank") : "") +
-    (watched.size ? p("all" + (state.hideWatched ? " on" : ""), `data-watched="1"`, "Unseen") : "") +
-    (watchlist.size ? p("all" + (state.watchlistOnly ? " on" : ""), `data-watchlist="1"`, "Watchlist", "Only films on my Letterboxd watchlist") : "");
-  const yearAll = p("all on", `data-yall="1"`, "Year" + (!state.yearOpen && yearsChanged() ? ` (${state.yearBuckets.size})` : ""), "", !state.yearOpen && yearsChanged() ? clearX : "");
-  const yearChoices = state.yearOpen ? YEAR_BUCKETS.map(b => p(state.yearBuckets.has(b.k) ? "" : "off", `data-y="${b.k}"`, b.label)).join("") : "";
+  const count = n => `<span class="n">${n}</span>`;
+  // Platforms and Year: a chip with a chevron; when narrowed, a count, and (folded) a × that clears it.
+  const drop = (attr, label, open, changed, n) => p("drop" + (open ? " open" : ""), `${attr} aria-expanded="${open}"`, label, "",
+    (changed ? count(n) : "") + (!open && changed ? clearX : ""));
+  const svcAll = drop(`data-svcall="1"`, "Platforms", state.platformsOpen, platformsChanged(), state.platforms.size);
+  const svcChoices = state.platformsOpen ? svc.map(s => p("ch" + (state.platforms.has(s) ? "" : " off"), `data-s="${esc(s)}"`, s)).join("") : "";
+  const tspdtPill = (tspdt.size ? p("tog" + (state.tspdtOnly ? " on" : ""), `data-tspdt="1"`, "TSPDT", "Only films in TSPDT's 1,000 Greatest Films, with their rank") : "") +
+    (watched.size ? p("tog" + (state.hideWatched ? " on" : ""), `data-watched="1"`, "Unseen") : "") +
+    (watchlist.size ? p("tog" + (state.watchlistOnly ? " on" : ""), `data-watchlist="1"`, "Watchlist", "Only films on my Letterboxd watchlist") : "");
+  const yearAll = drop(`data-yall="1"`, "Year", state.yearOpen, yearsChanged(), state.yearBuckets.size);
+  const yearChoices = state.yearOpen ? YEAR_BUCKETS.map(b => p("ch" + (state.yearBuckets.has(b.k) ? "" : " off"), `data-y="${b.k}"`, b.label)).join("") : "";
   const sortSel = `<select id="sort" class="sel" aria-label="Sort movies">` +
     SORT_OPTS.filter(([v]) => v !== "tspdt" || tspdt.size).map(([v, l]) => `<option value="${v}">${l}</option>`).join("") + `</select>`;
-  const sels = `<div class="sels seg"><span class="slabel">Sort</span>${sortSel}</div>`;
+  const sels = `<label class="sels"><span class="slabel">Sort</span>${sortSel}</label>`;
   // Rows as on Paris Cinemas: Platforms' choices open beside it, and Year (then TSPDT and the rest)
   // drops to its own row. The sort stays at the right of the first row on a computer, and ends the
   // last row on a phone, where each row is one line you swipe.
-  // Each filter with its choices, and the toggles together, make one segmented bar.
-  const seg = h => h ? `<span class="seg">${h}</span>` : "";
+  // Each filter with its choices, and the toggles together, make one group.
+  const seg = h => h ? `<span class="grp">${h}</span>` : "";
   const svcBtn = seg(svcAll + svcChoices), yearBtn = seg(yearAll + yearChoices) + (state.yearOpen ? "" : seg(tspdtPill));
   const rows = state.platformsOpen ? [["svc", svcBtn], ["year", yearBtn]] : [["svc", svcBtn + yearBtn]];
   if(state.yearOpen && tspdtPill) rows.push(["rest", seg(tspdtPill)]);
@@ -635,17 +679,26 @@ document.getElementById("tabs").onclick = e => {
 const searchBox = document.getElementById("search"), srch = document.getElementById("srch");
 function openSearch(){ srch.classList.add("open"); searchBox.focus(); searchBox.select(); }
 document.getElementById("sicon").onclick = openSearch;
-searchBox.addEventListener("blur", () => { if(!searchBox.value.trim()) srch.classList.remove("open"); });
+// Closes when it loses focus empty, but not on the way to the clear button (which puts focus back).
+searchBox.addEventListener("blur", e => { if(!searchBox.value.trim() && e.relatedTarget?.id !== "sclear") srch.classList.remove("open"); });
+srch.addEventListener("mousedown", e => { if(srch.classList.contains("open") && e.target !== searchBox && !e.target.closest(".sclear")){ e.preventDefault(); searchBox.focus(); } });
+// The ×: with something typed, clears it and stays open for a new search; with nothing typed, closes the search.
+document.getElementById("sclear").onclick = () => {
+  clearTimeout(_searchT);
+  if(!searchBox.value){ searchBox.blur(); srch.classList.remove("open"); return; }
+  setSearch(""); searchBox.focus(); if(data) renderAll();
+};
 function setSearch(q){
   if(searchBox.value !== q) searchBox.value = q;
   if(q.trim()) srch.classList.add("open");
+  srch.classList.toggle("has", q !== "");
   state.query = q; _qWords = foldText(q).split(" ").filter(Boolean);
   const u = new URL(location.href);
   if(q.trim()) u.searchParams.set("q", q.trim()); else u.searchParams.delete("q");
   history.replaceState(null, "", u);
 }
 let _searchT = 0;
-searchBox.addEventListener("input", () => { clearTimeout(_searchT); _searchT = setTimeout(() => { setSearch(searchBox.value); if(data) renderAll(); }, 150); });
+searchBox.addEventListener("input", () => { srch.classList.toggle("has", searchBox.value !== ""); clearTimeout(_searchT); _searchT = setTimeout(() => { setSearch(searchBox.value); if(data) renderAll(); }, 150); });
 searchBox.addEventListener("keydown", e => {
   if(e.key === "Escape"){ setSearch(""); searchBox.blur(); srch.classList.remove("open"); if(data) renderAll(); }
   if(e.key === "Enter") searchBox.blur();
@@ -711,27 +764,53 @@ function closeLightbox(){ _lb.classList.remove("open"); _lb.setAttribute("aria-h
 _lb.addEventListener("click", closeLightbox);
 document.addEventListener("keydown", e => { if(e.key === "Escape") closeLightbox(); });
 
+// data.json and top.json list the films as a table: the column names once, then a row per film, and where
+// each streams as "platform number:regions;…". Here they become one object per film again.
+function unpack(d){
+  const names = d.platforms.map(p => p.name);
+  d.films = d.rows.map(r => {
+    const f = {};
+    d.cols.forEach((c, i) => { if(r[i] !== "") f[c] = r[i]; });
+    f.where = Object.fromEntries((f.where || "").split(";").filter(Boolean).map(x => {
+      const [i, rs] = x.split(":"); return [names[i], rs.split(",")];
+    }));
+    return f;
+  });
+  delete d.rows;
+  return d;
+}
+// The catalog the page shows: the first screen of films (top.json) until the whole of it (data.json) arrives.
+let partial = false;
+function useData(d, isPartial){
+  data = d; partial = isPartial;
+  meanRating = d.mean ?? meanRating;
+  _sorted.clear();
+}
 async function load(){
+  // no-cache, not no-store: the phone keeps its copy and only downloads it again after a refresh.
+  const full = fetch("data.json", {cache:"no-cache"}).then(r => r.json()).then(unpack);
+  const top = fetch("top.json", {cache:"no-cache"}).then(r => r.json()).then(unpack).catch(() => null);
   try {
-    const [d, t, w, wl] = await Promise.all([
-      // no-cache, not no-store: the phone keeps its copy and only downloads it again after a refresh.
-      fetch("data.json", {cache:"no-cache"}).then(r => r.json()),
+    const [t, w, wl] = await Promise.all([
       fetch("tspdt.json").then(r => r.json()).catch(() => null),
       fetch("watched.json", {cache:"no-store"}).then(r => r.json()).catch(() => null),
       fetch("watchlist.json", {cache:"no-store"}).then(r => r.json()).catch(() => null)]);
-    data = d;
-    const rated = d.films.filter(f => f.votes >= 50);
-    if(rated.length) meanRating = rated.reduce((n, f) => n + f.rating, 0) / rated.length;
     if(t){ t.tmdb.forEach((id, i) => { if(id && !tspdt.has(id)) tspdt.set(id, i + 1); }); tspdtEdition = t.edition || ""; }
     if(w) watched = new Set(Object.values(w.films).filter(Boolean));
     if(wl) watchlist = new Set(Object.values(wl.films).filter(Boolean));
+    // Whichever comes first: the first screen of films, drawn at once, or (on a fast connection) everything.
+    const first = await Promise.race([full.then(d => [d, false]), top.then(d => d ? [d, true] : full.then(d => [d, false]))]);
+    useData(...first);
+    resetFilters();
+    renderAll();
+    if(partial){ useData(await full, false); renderAll(); }
   } catch(e) { viewEl.innerHTML = `<div class="note">Could not load data.json.</div>`; return; }
-  resetFilters();
-  renderAll();
-  // The other orders, worked out while the page sits idle, so the first pick of each is quick too.
+  // The other orders, and the text each film is searched by, worked out while the page sits idle,
+  // so the first pick of each order and the first search are quick too.
   const idle = window.requestIdleCallback || (fn => setTimeout(fn, 200));
-  const warm = SORT_OPTS.map(([v]) => v);
-  const next = () => { const s = warm.shift(); if(s === undefined) return; sortedFilms(s); idle(next); };
+  const warm = SORT_OPTS.map(([v]) => () => sortedFilms(v));
+  for(let i = 0; i < data.films.length; i += 4000){ const part = data.films.slice(i, i + 4000); warm.push(() => part.forEach(haystack)); }
+  const next = () => { const job = warm.shift(); if(!job) return; job(); idle(next); };
   idle(next);
 }
 load();
