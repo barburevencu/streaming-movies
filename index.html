@@ -312,7 +312,7 @@ nav, .srch { top:0; }
 @media (hover:hover) {
   .film:hover .poster, .film:nth-child(even):hover .poster { transform:none; box-shadow:none; opacity:.88; }
 }
-.info { margin-top:10px; padding-top:0; }
+.info { margin-top:10px; padding:0; }  /* flush with the poster, so dash, title, credits and platforms share one left edge */
 .info::before { content:""; display:block; width:22px; height:2px; margin-bottom:12px; background:var(--accent); }
 .ti { font:700 15px/1.2 var(--title); letter-spacing:-.015em; }
 .by { color:var(--muted); font-size:12px; }
