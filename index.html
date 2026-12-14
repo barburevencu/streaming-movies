@@ -329,6 +329,9 @@ footer::before { height:1px; background:var(--fg); }
   .bar { --lg:26px; padding:12px 0 10px; }
   .grp { gap:4px 14px; }
   #view { gap:30px 16px; }
+  /* The filters scroll sideways and stop short of Sort, which keeps a divider like the one between the groups. */
+  .controls .pills.swipe { margin-right:0; padding-right:14px; }
+  .controls .sels { padding-left:14px; border-left:1px solid var(--faint); }
 }
 </style>
 </head>
