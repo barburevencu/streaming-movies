@@ -160,7 +160,8 @@ def write_json(name, obj, **kw):
 # empty), and where it streams as "platform number:regions", e.g. "1:RO,US;5:US". Repeating every
 # field name for 24,000 films made the file twice the size, and a phone has to read all of it.
 COLS = ["id", "title", "orig", "lang", "year", "director", "country", "runtime", "genres", "poster",
-        "rating", "votes", "added", "where"]
+        "rating", "votes", "lb", "lbn", "added", "where"]
+LB_PULL = 2000  # Top rated: ratings a film's Letterboxd average is weighed against (index.html's LB_PULL)
 TOP = 60  # films in top.json: the site's first screen, drawn before the whole catalog arrives
 
 
@@ -172,20 +173,48 @@ def write_site(films, platforms, generated_at):
     """data.json (every film, as a table) and top.json (the first screen as the site opens:
     Top rated, every platform and region), in the same format."""
     names = [p["name"] for p in platforms]
+    # Letterboxd's average and number of ratings, from fetch_ratings.py's letterboxd.json.
+    lbd = read_json("letterboxd.json", {})
+    films = [{k: v for k, v in f.items() if k not in ("lb", "lbn")} for f in films]
+    for f in films:
+        got = lbd.get(str(f["id"]))
+        if got and got[0] is not None:
+            f["lb"], f["lbn"] = got[0], got[1]
     unknown = {c for f in films for c in f} - set(COLS)
     assert not unknown, f"columns missing from COLS: {unknown}"
 
     def table(fs):
         return [[pack_where(f[c], names) if c == "where" else f.get(c, "") for c in COLS] for f in fs]
 
-    # Top rated as the site works it out: the rating pulled toward the catalog average as if by 500 more votes.
+    # Top rated as the site works it out (index.html's score): the Letterboxd average pulled toward the
+    # Letterboxd mean as if by LB_PULL more ratings; a film Letterboxd hasn't rated (or we haven't
+    # checked yet) gets its TMDB rating, halved to the same 5-point scale and pulled toward TMDB's mean.
     rated = [f for f in films if f.get("votes", 0) >= 50]
     mean = sum(f["rating"] for f in rated) / len(rated) if rated else 6.5
-    score = lambda f: (f.get("votes", 0) * f.get("rating", 0) + 500 * mean) / (f.get("votes", 0) + 500)
+    lbr = [f for f in films if f.get("lbn", 0) >= 100]
+    lbmean = sum(f["lb"] for f in lbr) / len(lbr) if lbr else 3.3
+
+    def score(f):
+        if "lb" in f:
+            return (f["lbn"] * f["lb"] + LB_PULL * lbmean) / (f["lbn"] + LB_PULL)
+        return (f.get("votes", 0) * f.get("rating", 0) + 500 * mean) / (f.get("votes", 0) + 500) / 2
     top = sorted(films, key=score, reverse=True)[:TOP]
-    head = {"generated_at": generated_at, "platforms": platforms, "mean": mean, "cols": COLS}
+    head = {"generated_at": generated_at, "platforms": platforms, "mean": mean, "lbmean": lbmean, "cols": COLS}
     write_json("data.json", {**head, "rows": table(films)}, separators=(",", ":"))
     write_json("top.json", {**head, "rows": table(top)}, separators=(",", ":"))
+
+
+def read_site():
+    """data.json back as (films, platforms, generated_at), the films as write_site takes them."""
+    d = read_json("data.json", None)
+    names = [p["name"] for p in d["platforms"]]
+    films = []
+    for r in d["rows"]:
+        f = {c: v for c, v in zip(d["cols"], r) if v != ""}
+        f["where"] = {names[int(i)]: rs.split(",") for i, rs in
+                      (x.split(":") for x in f.get("where", "").split(";") if x)}
+        films.append(f)
+    return films, d["platforms"], d["generated_at"]
 
 
 def track(state, where, today):

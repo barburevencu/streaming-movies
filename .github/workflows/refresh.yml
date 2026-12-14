@@ -48,6 +48,13 @@ jobs:
         continue-on-error: true
         run: python3 import_watched.py --watchlist
 
+      # Letterboxd ratings for Top rated: new films first, then the oldest checks, for up to 40 minutes.
+      # data.json keeps last week's ratings if Letterboxd is down or turns us away.
+      - name: Fetch Letterboxd ratings
+        if: github.event_name != 'push'
+        continue-on-error: true
+        run: python3 fetch_ratings.py 40
+
       # cache.json (film details) and state.json (first/last seen) carry over
       # between runs, so they're committed along with the site's data.
       # watched.json and watchlist.json are listed only when present, so git add doesn't fail without them.
@@ -58,7 +65,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add data.json top.json gone.json cache.json state.json $(ls watched.json watchlist.json 2>/dev/null)
+          git add data.json top.json gone.json cache.json state.json $(ls letterboxd.json watched.json watchlist.json 2>/dev/null)
           git diff --cached --quiet || git commit -m "Update catalogs $(date +%F)"
           git pull --rebase -X theirs
           git push
