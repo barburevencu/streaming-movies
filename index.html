@@ -282,8 +282,8 @@ nav, .srch { top:0; }
 .grp { gap:4px 16px; }
 .grp + .grp { border-left-color:var(--faint); margin-left:6px; padding-left:18px; }
 .pill { background:none; border:0; border-radius:0; padding:6px 0; font:600 14px/1.2 var(--pillf); letter-spacing:-.01em; color:var(--fg); }
-@media (hover:hover) { .pill:hover { background:none; text-decoration:underline; text-underline-offset:4px; } }
-.pill.drop.open { background:none; border:0; text-decoration:underline; text-underline-offset:4px; text-decoration-thickness:2px; }
+@media (hover:hover) { .pill:hover { background:none; } }  /* no underline: the hand pointer is enough */
+.pill.drop.open { background:none; border:0; }  /* open shows by its upturned arrow */
 .pill .n { background:var(--fg); color:var(--bg); }
 /* Clear: two drawn strokes, centred on the count beside it (the × character sits low in its line), with even
    room between count, clear and arrow. The padding keeps a 24px tap target. */
