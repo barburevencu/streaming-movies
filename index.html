@@ -767,6 +767,7 @@ document.addEventListener("keydown", e => { if(e.key === "Escape") closeLightbox
 // data.json and top.json list the films as a table: the column names once, then a row per film, and where
 // each streams as "platform number:regions;…". Here they become one object per film again.
 function unpack(d){
+  if(!d.rows) return d;  // an older copy, one object per film already (a phone may still hold one in its cache)
   const names = d.platforms.map(p => p.name);
   d.films = d.rows.map(r => {
     const f = {};
@@ -783,7 +784,8 @@ function unpack(d){
 let partial = false;
 function useData(d, isPartial){
   data = d; partial = isPartial;
-  meanRating = d.mean ?? meanRating;
+  if(d.mean) meanRating = d.mean;
+  else { const rated = d.films.filter(f => f.votes >= 50); if(rated.length) meanRating = rated.reduce((n, f) => n + f.rating, 0) / rated.length; }
   _sorted.clear();
 }
 async function load(){
@@ -804,7 +806,11 @@ async function load(){
     resetFilters();
     renderAll();
     if(partial){ useData(await full, false); renderAll(); }
-  } catch(e) { viewEl.innerHTML = `<div class="note">Could not load data.json.</div>`; return; }
+  } catch(e) {
+    // Say what went wrong, so a failure on a phone (where there's no console) can be told apart.
+    viewEl.innerHTML = `<div class="note">Could not load the films. <a href="">Reload</a><br><small>${esc(e && (e.name + ": " + e.message))}</small></div>`;
+    console.error(e); return;
+  }
   // The other orders, and the text each film is searched by, worked out while the page sits idle,
   // so the first pick of each order and the first search are quick too.
   const idle = window.requestIdleCallback || (fn => setTimeout(fn, 200));
