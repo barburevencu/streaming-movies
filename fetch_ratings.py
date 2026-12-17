@@ -15,6 +15,7 @@ import json
 import re
 import sys
 import time
+import unicodedata
 import urllib.error
 import urllib.request
 
@@ -25,19 +26,56 @@ PAUSE = 0.25     # seconds between pages, to go easy on Letterboxd
 HEADERS = {"User-Agent": "streaming-movies (github.com/barburevencu/streaming-movies)"}
 RATING_RE = re.compile(r'"aggregateRating":\{[^}]*?"ratingValue":([\d.]+)[^}]*?\}')
 COUNT_RE = re.compile(r'"ratingCount":(\d+)')
+TMDB_ID_RE = re.compile(r'data-tmdb-id="(\d+)"')
 
 
-def lookup(tmdb_id):
-    """(average, count) from the film's Letterboxd page, None if Letterboxd has no such film
-    or nobody has rated it yet. Raises on anything else (blocked, down)."""
-    req = urllib.request.Request(f"https://letterboxd.com/tmdb/{tmdb_id}/", headers=HEADERS)
+def page(url):
+    """A Letterboxd page's HTML, '' if there's no such page. Raises on anything else (blocked, down)."""
+    req = urllib.request.Request(url, headers=HEADERS)
     try:
         with urllib.request.urlopen(req, timeout=30) as r:
-            html = r.read().decode("utf-8", "replace")
+            return r.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as e:
         if e.code == 404:
-            return None
+            return ""
         raise
+
+
+def slugs(title):
+    """Letterboxd's likely addresses for a title: "Twin Peaks: Fire Walk with Me" ->
+    twin-peaks-fire-walk-with-me, "Thelma & Louise" -> thelma-louise (or thelma-and-louise),
+    "8½" -> 8-half. As on Paris Cinemas."""
+    s = (title or "").replace("½", " half ")
+    s = "".join(c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c)).lower()
+    s = re.sub(r"['’`]", "", s)
+    out = [re.sub(r"[^a-z0-9]+", "-", v).strip("-") for v in (s.replace("&", " "), s.replace("&", " and "))]
+    return [x for x in dict.fromkeys(out) if x]
+
+
+def film_page(f):
+    """The film's Letterboxd page, '' if none is found.
+
+    Letterboxd's /tmdb/<id>/ shortcut answers scripts with 403 (since mid-December 2026), but its
+    ordinary film pages still open. So try the usual addresses, /film/<title>/ then
+    /film/<title>-<year>/ (and the years either side), for the English and original titles, and
+    keep the first page that carries this film's TMDB id. Pauses between tries, as between films."""
+    names = [x for t in dict.fromkeys(t for t in (f.get("title"), f.get("orig")) if t) for x in slugs(t)]
+    y = int(f["year"]) if str(f.get("year") or "").isdigit() else None
+    years = [y, y - 1, y + 1] if y else []
+    for i, cand in enumerate([*names, *(f"{x}-{yr}" for yr in years for x in names)]):
+        if i:
+            time.sleep(PAUSE)
+        html = page(f"https://letterboxd.com/film/{cand}/")
+        m = TMDB_ID_RE.search(html)
+        if m and m.group(1) == str(f["id"]):
+            return html
+    return ""
+
+
+def lookup(f):
+    """(average, count) from the film's Letterboxd page, None if Letterboxd has no such film
+    or nobody has rated it yet. Raises on anything else (blocked, down)."""
+    html = film_page(f)
     m = RATING_RE.search(html)
     if not m:
         return None
@@ -66,11 +104,14 @@ def main():
         if time.monotonic() > stop:
             break
         try:
-            got = lookup(f["id"])
+            got = lookup(f)
         except Exception as e:  # blocked or down: keep what we have and try again next week
             print(f"stopping: {f['id']} {f['title']}: {e}")
             break
-        cache[str(f["id"])] = (got or [None, 0]) + [today.isoformat()]
+        old = cache.get(str(f["id"])) or [None, 0, ""]
+        # Not found by title on a recheck: keep the rating it had (found back when the /tmdb/
+        # shortcut still worked) rather than wipe it.
+        cache[str(f["id"])] = (got or (old[:2] if old[0] is not None else [None, 0])) + [today.isoformat()]
         done += 1
         if done % 200 == 0:
             fetch.write_json("letterboxd.json", cache, separators=(",", ":"))
