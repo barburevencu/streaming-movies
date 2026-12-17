@@ -389,7 +389,7 @@ const EAGER = 10;   // posters at the top fetched straight away, ahead of the re
 
 let data = null, tspdt = new Map(), tspdtEdition = "", watched = new Set(), watchlist = new Set();
 const initialState = () => ({ view:"posters", platforms:new Set(), regions:new Set(), platformsOpen:false,
-  yearBuckets:new Set(YEAR_BUCKETS.map(b => b.k)), yearOpen:false, tspdtOnly:false, hideWatched:false, watchlistOnly:false, sort:"top", query:"" });
+  yearBuckets:new Set(YEAR_BUCKETS.map(b => b.k)), tspdtOnly:false, hideWatched:false, watchlistOnly:false, sort:"top", query:"" });
 const state = initialState();
 const allPlatforms = () => data.platforms.map(s => s.name);
 // Platforms left off until picked: the Platforms pill counts as "all" without them, and closing it returns here.
@@ -665,8 +665,8 @@ function renderIndex(){
   addEventListener("resize", () => { ix.dataset.sig = ""; if(data) renderIndex(); });
 })();
 
-// --- Controls, as on Paris Cinemas: Platforms is a collapsible pill like Cinemas, then Year, TSPDT, Unseen and Watchlist.
-// Collapsed, they share one row; Year drops to its own row once Platforms opens, and the rest once Year opens.
+// --- Controls, as on Paris Cinemas: Platforms is a collapsible pill like Cinemas, then the toggles New, Unseen,
+// TSPDT and Watchlist. Collapsed, they share one row; the toggles drop to their own row once Platforms opens.
 // Clicking one item while all are on isolates it; clicking the lone item again flips to all the others.
 function toggleIn(set, all, k){
   if(set.size === all.length) return new Set([k]);
@@ -692,42 +692,41 @@ function fitSel(sel){
   sel.style.width = Math.ceil(_measure.measureText(sel.selectedOptions[0]?.text || "").width) + 20 + 2 + "px";
 }
 document.fonts?.ready.then(() => { const sel = document.getElementById("sort"); if(sel) fitSel(sel); });
-// Platforms and Year are always coloured: a tap opens, the next folds, keeping the choices.
-// Anything off its default? Then the folded pill shows how many are chosen, and a × that clears just that pill.
+// Platforms is always coloured: a tap opens, the next folds, keeping the choices.
+// Anything off its default? Then the folded pill shows how many are chosen, and a × that clears it.
 const platformsChanged = () => { const d = defaultPlatforms(); return state.platforms.size !== d.length || !d.every(s => state.platforms.has(s)); };
-const yearsChanged = () => state.yearBuckets.size !== YEAR_BUCKETS.length;
+// "New" stands in for the old Year pill: on, only the New releases bucket (last year and this year).
+const newOnly = () => state.yearBuckets.size === 1 && state.yearBuckets.has("new");
 function renderControls(){
   const svc = allPlatforms();
-  const allYears = state.yearBuckets.size === YEAR_BUCKETS.length;
   const p = (cls, attrs, label, title, x = "") => `<button class="pill ${cls}" ${attrs}${title ? ` title="${esc(title)}"` : ""}>${esc(label)}${x}</button>`;
   const clearX = `<span class="x" role="button" aria-label="Clear">×</span>`;
   const count = n => `<span class="n">${n}</span>`;
-  // Platforms and Year: a chip with a chevron; when narrowed, a count, and (folded) a × that clears it.
+  // Platforms: a chip with a chevron; when narrowed, a count, and (folded) a × that clears it.
   const drop = (attr, label, open, changed, n) => p("drop" + (open ? " open" : ""), `${attr} aria-expanded="${open}"`, label, "",
     (changed ? count(n) : "") + (!open && changed ? clearX : ""));
   const svcAll = drop(`data-svcall="1"`, "Platforms", state.platformsOpen, platformsChanged(), state.platforms.size);
   const svcChoices = state.platformsOpen ? svc.map(s => p("ch" + (state.platforms.has(s) ? "" : " off"), `data-s="${esc(s)}"`, s)).join("") : "";
-  const tspdtPill = (tspdt.size ? p("tog" + (state.tspdtOnly ? " on" : ""), `data-tspdt="1"`, "TSPDT", "Only films in TSPDT's 1,000 Greatest Films, with their rank") : "") +
+  // The toggles, in Paris Cinemas' order.
+  const toggles = p("tog" + (newOnly() ? " on" : ""), `data-new="1"`, "New", "Only new releases: films from last year and this year") +
     (watched.size ? p("tog" + (state.hideWatched ? " on" : ""), `data-watched="1"`, "Unseen") : "") +
+    (tspdt.size ? p("tog" + (state.tspdtOnly ? " on" : ""), `data-tspdt="1"`, "TSPDT", "Only films in TSPDT's 1,000 Greatest Films, with their rank") : "") +
     (watchlist.size ? p("tog" + (state.watchlistOnly ? " on" : ""), `data-watchlist="1"`, "Watchlist", "Only films on my Letterboxd watchlist") : "");
-  const yearAll = drop(`data-yall="1"`, "Year", state.yearOpen, yearsChanged(), state.yearBuckets.size);
-  const yearChoices = state.yearOpen ? YEAR_BUCKETS.map(b => p("ch" + (state.yearBuckets.has(b.k) ? "" : " off"), `data-y="${b.k}"`, b.label)).join("") : "";
   const sortSel = `<select id="sort" class="sel" aria-label="Sort movies">` +
     SORT_OPTS.filter(([v]) => v !== "tspdt" || tspdt.size).map(([v, l]) => `<option value="${v}">${l}</option>`).join("") + `</select>`;
   const sels = `<label class="sels"><span class="slabel">Sort</span>${sortSel}</label>`;
-  // Rows as on Paris Cinemas: Platforms' choices open beside it, and Year (then TSPDT and the rest)
-  // drops to its own row. The sort stays at the right of the first row on a computer, and ends the
-  // last row on a phone, where each row is one line you swipe.
+  // Rows: Platforms' choices open beside it, and the toggles drop to their own row. The sort stays at
+  // the right of the first row on a computer, and ends the last row on a phone, where each row is one
+  // line you swipe.
   // Each filter with its choices, and the toggles together, make one group.
   const seg = h => h ? `<span class="grp">${h}</span>` : "";
-  const svcBtn = seg(svcAll + svcChoices), yearBtn = seg(yearAll + yearChoices) + (state.yearOpen ? "" : seg(tspdtPill));
-  const rows = state.platformsOpen ? [["svc", svcBtn], ["year", yearBtn]] : [["svc", svcBtn + yearBtn]];
-  if(state.yearOpen && tspdtPill) rows.push(["rest", seg(tspdtPill)]);
+  const svcBtn = seg(svcAll + svcChoices), togBtn = seg(toggles);
+  const rows = state.platformsOpen ? [["svc", svcBtn], ["rest", togBtn]] : [["svc", svcBtn + togBtn]];
   rows[phone.matches ? rows.length - 1 : 0][1] += sels;
   const c = document.getElementById("controls");
   // Redrawing would snap a swiped row back to its start; keep where each one was while the
-  // rows stay the same (opening or closing Platforms or Year starts them afresh).
-  const shape = `${state.platformsOpen}${state.yearOpen}`;
+  // rows stay the same (opening or closing Platforms starts them afresh).
+  const shape = `${state.platformsOpen}`;
   const swiped = Object.fromEntries([...c.querySelectorAll(".pills[data-row]")].map(r => [r.dataset.row, r.scrollLeft]));
   c.innerHTML = rows.map(([k, r]) => phone.matches ? `<div class="pills swipe" data-row="${shape}${k}">${r}</div>` : `<div class="pills">${r}</div>`).join("");
   c.querySelectorAll(".pills[data-row]").forEach(r => { r.scrollLeft = swiped[r.dataset.row] || 0; });
@@ -738,13 +737,11 @@ function renderControls(){
     const d = b.dataset;
     if(e.target.closest(".x")){
       if(d.svcall) state.platforms = new Set(defaultPlatforms());
-      else state.yearBuckets = new Set(YEAR_BUCKETS.map(b => b.k));
       renderSoon(); return;
     }
     if(d.svcall) state.platformsOpen = !state.platformsOpen;  // closing keeps the chosen platforms
     else if(d.s) state.platforms = toggleIn(state.platforms, svc, d.s);
-    else if(d.yall) state.yearOpen = !state.yearOpen;
-    else if(d.y) state.yearBuckets = toggleIn(state.yearBuckets, YEAR_BUCKETS.map(b => b.k), d.y);
+    else if(d.new) state.yearBuckets = new Set(newOnly() ? YEAR_BUCKETS.map(b => b.k) : ["new"]);
     else if(d.tspdt){ state.tspdtOnly = !state.tspdtOnly; if(!state.tspdtOnly && state.sort === "tspdt") state.sort = "top"; }
     else if(d.watched) state.hideWatched = !state.hideWatched;
     else if(d.watchlist) state.watchlistOnly = !state.watchlistOnly;
