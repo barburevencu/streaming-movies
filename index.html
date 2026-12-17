@@ -474,8 +474,33 @@ function badge(f){
 }
 function posterImg(f, i){
   if(!f.poster) return `<span class="poster"></span>`;
-  const load = i < EAGER ? `fetchpriority="high"` : `loading="lazy"`;
-  return `<img class="poster" src="https://image.tmdb.org/t/p/w342${esc(f.poster)}" alt="" ${load} decoding="async">`;
+  // A placeholder; fillPosters puts the <img> in (see there).
+  return `<span class="poster" data-p="https://image.tmdb.org/t/p/w342${esc(f.poster)}"${i < EAGER ? ` data-eager="1"` : ""}></span>`;
+}
+// As on Paris Cinemas: each poster's <img> is made once and moved into every new list. New <img>s
+// on each redraw blanked the posters for a moment (a flicker) and, on a phone, cancelled and
+// restarted downloads still under way, so some never arrived. A failed one is tried once more,
+// then left as an empty tile.
+const _posters = new Map();  // poster URL -> its <img>
+function posterEl(url, eager){
+  const img = new Image();
+  img.className = "poster"; img.alt = ""; img.decoding = "async";
+  if(eager) img.fetchPriority = "high"; else img.loading = "lazy";
+  img.onerror = () => {
+    if(img.dataset.retried){ img.removeAttribute("src"); img.classList.add("none"); return; }
+    img.dataset.retried = "1";
+    setTimeout(() => { img.src = url + (url.includes("?") ? "&" : "?") + "r=1"; }, 1500);
+  };
+  img.src = url;
+  return img;
+}
+function fillPosters(root){
+  root.querySelectorAll("span.poster[data-p]").forEach(ph => {
+    const url = ph.dataset.p;
+    let img = _posters.get(url);
+    if(!img) _posters.set(url, img = posterEl(url, ph.dataset.eager));
+    ph.replaceWith(img);
+  });
 }
 // Soft hyphens every few letters in very long words, so a title like Symbiopsychotaxiplasm
 // wraps with a hyphen at the last spot that fits rather than overflowing the card.
@@ -567,6 +592,7 @@ function drawMore(upTo){
   const old = viewEl.querySelector(".more"); if(old) old.remove();
   const draw = state.view === "list" ? listLine : posterCard;
   viewEl.insertAdjacentHTML("beforeend", _rows.slice(_shown, end).map(([f, ig], i) => draw(f, ig, _shown + i)).join("") + (end < _rows.length ? `<div class="more"></div>` : ""));
+  fillPosters(viewEl);
   _shown = end;
   const m = viewEl.querySelector(".more"); if(m) moreObs.observe(m);
 }
@@ -849,7 +875,7 @@ function fullPoster(img){
 }
 viewEl.addEventListener("pointerdown", e => { const img = e.target.closest?.("img.poster"); if(img) fullPoster(img); });
 viewEl.addEventListener("click", e => {
-  const img = e.target.closest("img.poster"); if(!img) return;
+  const img = e.target.closest("img.poster:not(.none)"); if(!img) return;
   const full = fullPoster(img);
   _lbFull = full;
   _lbImg.src = full.complete && full.naturalWidth ? full.src : img.src;
